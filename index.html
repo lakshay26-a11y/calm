@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Calm</title>
+<meta name="theme-color" content="#f4f1ec" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  :root {
+    --background: #f4f1ec; --card: #fbf9f6; --border: #e2ddd5; --card-border: #ebe6de;
+    --foreground: #2f3a36; --muted-foreground: #85908b; --placeholder: #a9b0ac;
+    --primary: #7a9b8e; --primary-foreground: #ffffff;
+    --success: #5f9a74; --warning: #c4925a; --error: #c46a5a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #161a19; --card: #1d2220; --border: #2c3330; --card-border: #252b29;
+      --foreground: #e6ebe8; --muted-foreground: #8a9590; --placeholder: #5e6864;
+      --primary: #8fb3a4; --primary-foreground: #102019;
+      --success: #7fbf95; --warning: #d6a86f; --error: #d98676;
+    }
+  }
+  html, body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; }
+  body { -webkit-tap-highlight-color: transparent; }
+  @keyframes pulse-ring { 0% { transform: scale(1); opacity: .45 } 100% { transform: scale(1.9); opacity: 0 } }
+  .listening .ring { animation: pulse-ring 1.6s ease-out infinite; }
+  .listening .ring.r2 { animation-delay: .8s; }
+  .breath-circle { transition: transform 4s ease-in-out; }
+  .fade-in { animation: fade .35s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+  .check:hover { background: color-mix(in srgb, var(--success) 20%, transparent); border-color: var(--success); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0">
+<main class="max-w-xl mx-auto px-5 py-10 space-y-10">
+
+  <!-- Header -->
+  <header class="text-center space-y-1">
+    <p id="date" class="text-xs tracking-[0.2em] uppercase text-[var(--muted-foreground)]"></p>
+    <h1 id="greeting" class="text-2xl font-light"></h1>
+    <p id="mantra" class="text-sm text-[var(--muted-foreground)] italic"></p>
+  </header>
+
+  <!-- Voice capture -->
+  <section class="flex flex-col items-center gap-4">
+    <button id="mic" aria-label="Speak your mind"
+      class="relative w-24 h-24 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg flex items-center justify-center transition-transform active:scale-95">
+      <span class="ring absolute inset-0 rounded-full bg-[var(--primary)] opacity-0"></span>
+      <span class="ring r2 absolute inset-0 rounded-full bg-[var(--primary)] opacity-0"></span>
+      <svg class="relative w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <p id="status" class="text-sm text-[var(--muted-foreground)] h-5">Tap and tell me what's on your mind</p>
+    <p id="live" class="text-sm text-center min-h-[1.25rem] max-w-md"></p>
+    <form id="typeForm" class="w-full flex gap-2">
+      <input id="typeInput" placeholder="…or type it here"
+        class="flex-1 min-w-0 bg-transparent border-b border-[var(--border)] px-1 py-2 text-sm placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+      <button class="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-2">Add</button>
+    </form>
+  </section>
+
+  <!-- Focus -->
+  <section>
+    <h2 class="text-xs tracking-[0.2em] uppercase text-[var(--muted-foreground)] mb-3">Right now, just this</h2>
+    <div id="focus" class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-center"></div>
+  </section>
+
+  <!-- On my mind -->
+  <section>
+    <div class="flex items-baseline justify-between mb-3">
+      <h2 class="text-xs tracking-[0.2em] uppercase text-[var(--muted-foreground)]">On my mind <span id="count"></span></h2>
+      <button id="breathe" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">◯ Breathe</button>
+    </div>
+    <ul id="list" class="divide-y divide-[var(--card-border)]"></ul>
+    <p id="empty" class="text-sm text-[var(--muted-foreground)] text-center py-6">Your mind is clear. Beautiful.</p>
+  </section>
+
+  <!-- Wins -->
+  <section>
+    <div class="flex items-baseline justify-between mb-3">
+      <h2 class="text-xs tracking-[0.2em] uppercase text-[var(--muted-foreground)]">Today's wins</h2>
+      <span id="winCount" class="text-sm font-medium text-[var(--success)] tabular-nums"></span>
+    </div>
+    <div id="winBar" class="flex gap-1 mb-3"></div>
+    <ul id="wins" class="space-y-1 text-sm text-[var(--muted-foreground)]"></ul>
+  </section>
+
+  <footer class="text-center pt-4">
+    <button id="clearWins" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Start a fresh day</button>
+  </footer>
+</main>
+
+<!-- Breathing overlay -->
+<div id="breathOverlay" class="hidden fixed inset-0 z-50 bg-[var(--background)] flex flex-col items-center justify-center gap-10">
+  <div class="relative w-56 h-56 flex items-center justify-center">
+    <div id="circle" class="breath-circle absolute w-28 h-28 rounded-full bg-[var(--primary)] opacity-20"></div>
+    <div class="absolute w-28 h-28 rounded-full border border-[var(--primary)] opacity-40"></div>
+    <span id="breathText" class="relative text-lg font-light">Breathe in</span>
+  </div>
+  <p class="text-sm text-[var(--muted-foreground)]">Box breathing · 4 in · 4 hold · 4 out · 4 hold</p>
+  <button id="closeBreath" class="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)]">I'm ready</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'calm-focus-v1';
+const mem = {};
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(KEY)) } catch { return mem[KEY] } },
+  set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)) } catch { mem[KEY] = v } }
+};
+let state = store.get() || { items: [], wins: [], focusId: null, day: new Date().toDateString() };
+// New day: keep thoughts, reset wins
+if (state.day !== new Date().toDateString()) { state.wins = []; state.day = new Date().toDateString(); }
+const save = () => { store.set(state); render(); };
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+const mantras = [
+  "One thing at a time. That's how you win.",
+  "You don't have to hold it all. It's written down now.",
+  "Small steps, done fully.",
+  "Calm mind, clear moves.",
+  "Progress, not perfection.",
+  "Breathe. Then begin.",
+];
+const cheers = ["Nice. That's a win.", "Done. Keep that momentum.", "Look at you go.", "One less thing on your mind.", "That's how it's done."];
+
+function header() {
+  const d = new Date(), h = d.getHours();
+  $('date').textContent = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  $('greeting').textContent = h < 5 ? "Still up? Let's keep it light." : h < 12 ? "Good morning." : h < 17 ? "Good afternoon." : "Good evening.";
+  $('mantra').textContent = mantras[d.getDate() % mantras.length];
+}
+
+// --- Turn a spoken ramble into clean items ---
+function parse(text) {
+  return text
+    .replace(/\b(i need to|i have to|i've got to|i gotta|i should|i want to|remember to|don't forget to|also|and then|then)\b/gi, '|')
+    .split(/[|.,;!?\n]+|\band\b(?=\s+(?:call|email|buy|get|finish|send|book|pay|clean|fix|write|text|go|check|plan|make|pick|start|review|schedule)\b)/i)
+    .map(s => s.trim().replace(/^(to|and|um+|uh+|so|like)\s+/i, '').trim())
+    .filter(s => s.length > 2)
+    .map(s => s.charAt(0).toUpperCase() + s.slice(1));
+}
+const urgentRx = /\b(urgent|asap|today|now|must|important|deadline|tonight|immediately)\b/i;
+
+function addText(text) {
+  const parts = parse(text);
+  if (!parts.length) return;
+  parts.forEach(t => state.items.push({ id: uid(), text: t, urgent: urgentRx.test(t), at: Date.now() }));
+  if (!state.focusId) state.focusId = pickFocus();
+  save();
+  flash(parts.length === 1 ? "Got it. It's off your mind." : `Got ${parts.length} things. They're safe here.`);
+}
+function pickFocus() {
+  const u = state.items.find(i => i.urgent);
+  return (u || state.items[0] || {}).id || null;
+}
+function complete(id) {
+  const it = state.items.find(i => i.id === id); if (!it) return;
+  state.items = state.items.filter(i => i.id !== id);
+  state.wins.unshift({ text: it.text, at: Date.now() });
+  if (state.focusId === id) state.focusId = pickFocus();
+  save();
+  flash(cheers[Math.floor(Math.random() * cheers.length)]);
+}
+function remove(id) {
+  state.items = state.items.filter(i => i.id !== id);
+  if (state.focusId === id) state.focusId = pickFocus();
+  save();
+}
+let flashT;
+function flash(msg) {
+  $('status').textContent = msg;
+  clearTimeout(flashT);
+  flashT = setTimeout(() => { if (!listening) $('status').textContent = "Tap and tell me what's on your mind"; }, 3000);
+}
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function render() {
+  const focus = state.items.find(i => i.id === state.focusId);
+  $('focus').innerHTML = focus
+    ? `<p class="text-xl font-light leading-snug fade-in">${esc(focus.text)}</p>
+       <div class="mt-5 flex justify-center gap-3">
+         <button data-done="${focus.id}" class="px-5 py-2 rounded-full bg-[var(--success)] text-[var(--background)] text-sm font-medium hover:opacity-90">Done ✓</button>
+         <button id="skip" class="px-5 py-2 rounded-full border border-[var(--border)] text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)]">Not now</button>
+       </div>`
+    : `<p class="text-[var(--muted-foreground)] text-sm">Nothing to focus on yet. Speak what's on your mind.</p>`;
+
+  const rest = state.items.filter(i => i.id !== state.focusId);
+  $('count').textContent = rest.length ? `· ${rest.length}` : '';
+  $('empty').style.display = state.items.length ? 'none' : 'block';
+  $('list').innerHTML = rest.map(i => `
+    <li class="group flex items-center gap-3 py-3 fade-in">
+      <button data-done="${i.id}" aria-label="Complete" class="check shrink-0 w-5 h-5 rounded-full border border-[var(--border)] transition"></button>
+      <span class="flex-1 min-w-0 text-sm">${esc(i.text)}${i.urgent ? ' <span class="ml-1 text-[10px] uppercase tracking-wider text-[var(--warning)]">soon</span>' : ''}</span>
+      <button data-focus="${i.id}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)] sm:opacity-0 group-hover:opacity-100 transition">Focus</button>
+      <button data-del="${i.id}" aria-label="Remove" class="text-[var(--muted-foreground)] hover:text-[var(--error)] sm:opacity-0 group-hover:opacity-100 transition">×</button>
+    </li>`).join('');
+
+  const n = state.wins.length;
+  $('winCount').textContent = n ? `${n} ${n === 1 ? 'win' : 'wins'}` : 'Your first win is waiting';
+  $('winBar').innerHTML = Array.from({ length: Math.max(8, n) }, (_, k) =>
+    `<span class="h-1.5 flex-1 rounded-full ${k < n ? 'bg-[var(--success)]' : 'bg-[var(--border)]'}"></span>`).join('');
+  $('wins').innerHTML = state.wins.slice(0, 6).map(w =>
+    `<li class="flex gap-2"><span class="text-[var(--success)]">✓</span><span class="line-through decoration-[var(--border)]">${esc(w.text)}</span></li>`).join('');
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.done) complete(t.dataset.done);
+  else if (t.dataset.del) remove(t.dataset.del);
+  else if (t.dataset.focus) { state.focusId = t.dataset.focus; save(); }
+  else if (t.id === 'skip') {
+    const idx = state.items.findIndex(i => i.id === state.focusId);
+    const [it] = state.items.splice(idx, 1); state.items.push(it);
+    state.focusId = state.items.find(i => i.id !== it.id)?.id || it.id; save();
+  }
+});
+$('typeForm').addEventListener('submit', e => { e.preventDefault(); addText($('typeInput').value); $('typeInput').value = ''; });
+$('clearWins').addEventListener('click', () => { state.wins = []; save(); flash("Fresh start. You've got this."); });
+
+// --- Voice ---
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec, listening = false, finalText = '';
+if (SR) {
+  rec = new SR();
+  rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += r[0].transcript + '. '; else interim += r[0].transcript;
+    }
+    $('live').textContent = (finalText + interim).trim();
+  };
+  rec.onend = () => {
+    setListening(false);
+    if (finalText.trim()) addText(finalText);
+    finalText = ''; setTimeout(() => $('live').textContent = '', 1500);
+  };
+  rec.onerror = e => {
+    setListening(false);
+    flash(e.error === 'not-allowed' || e.error === 'service-not-allowed'
+      ? "Mic is blocked here — allow it, or just type below."
+      : e.error === 'no-speech' ? "I didn't catch that. Take your time." : "Voice hiccup — try again or type.");
+  };
+}
+function setListening(on) {
+  listening = on;
+  $('mic').parentElement.classList.toggle('listening', on);
+  $('mic').classList.toggle('listening', on);
+  if (on) $('status').textContent = "I'm listening… tap again when you're done";
+}
+$('mic').addEventListener('click', () => {
+  if (!rec) { flash("Voice isn't supported in this browser — type below."); $('typeInput').focus(); return; }
+  if (listening) { rec.stop(); return; }
+  finalText = ''; $('live').textContent = '';
+  try { rec.start(); setListening(true); } catch { flash("Couldn't start the mic — try again."); }
+});
+
+// --- Breathing ---
+let breathTimer;
+$('breathe').addEventListener('click', () => {
+  $('breathOverlay').classList.remove('hidden');
+  const steps = [['Breathe in', 1.9], ['Hold', 1.9], ['Breathe out', 1], ['Hold', 1]];
+  let k = 0;
+  const step = () => { const [t, s] = steps[k++ % 4]; $('breathText').textContent = t; $('circle').style.transform = `scale(${s})`; };
+  step(); breathTimer = setInterval(step, 4000);
+});
+$('closeBreath').addEventListener('click', () => {
+  clearInterval(breathTimer); $('circle').style.transform = 'scale(1)';
+  $('breathOverlay').classList.add('hidden'); flash("Welcome back. Let's win this one.");
+});
+
+header(); render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
